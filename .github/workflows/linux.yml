@@ -79,3 +79,61 @@ jobs:
             build/timeout/server.log
             build/Testing/Temporary/LastTest.log
           if-no-files-found: warn
+
+  compose-deployment-smoke:
+    name: Compose, MongoDB and Nginx real HTTP smoke
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    env:
+      MONGO_USERNAME: ci_user
+      MONGO_PASSWORD: ci-mongo-password-github-actions
+    steps:
+      - uses: actions/checkout@v4
+        id: checkout
+      - name: Match the browser origin at the Nginx entry point
+        run: |
+          cat > "$RUNNER_TEMP/compose-ci.override.yml" <<'YAML'
+          services:
+            myapp:
+              environment:
+                PUBLIC_ORIGIN: http://localhost
+          YAML
+          docker compose -p "cpp-http-server-smoke-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            -f docker-compose.yml \
+            -f "$RUNNER_TEMP/compose-ci.override.yml" config --quiet
+      - name: Build and start the existing Compose services
+        run: |
+          docker compose -p "cpp-http-server-smoke-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            -f docker-compose.yml \
+            -f "$RUNNER_TEMP/compose-ci.override.yml" up --detach --build
+      - name: Start Nginx with the repository configuration
+        run: |
+          docker run --detach \
+            --name "cpp-http-server-nginx-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --network host \
+            --volume "$GITHUB_WORKSPACE/nginx.conf:/etc/nginx/nginx.conf:ro" \
+            nginx:1.27-alpine
+      - name: Exercise health, registration, login, upload and readback over HTTP
+        run: python3 tests/deployment_smoke.py --base-url http://localhost
+      - name: Show service logs after failure
+        if: failure()
+        run: |
+          if docker container inspect "cpp-http-server-nginx-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >/dev/null 2>&1; then
+            docker container logs "cpp-http-server-nginx-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          fi
+          if [ -f "$RUNNER_TEMP/compose-ci.override.yml" ]; then
+            docker compose -p "cpp-http-server-smoke-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+              -f docker-compose.yml \
+              -f "$RUNNER_TEMP/compose-ci.override.yml" logs --no-color
+          fi
+      - name: Stop the smoke-test Nginx and remove its Compose volumes
+        if: always() && steps.checkout.outcome == 'success'
+        run: |
+          if docker container inspect "cpp-http-server-nginx-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >/dev/null 2>&1; then
+            docker container rm --force "cpp-http-server-nginx-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          fi
+          if [ -f "$RUNNER_TEMP/compose-ci.override.yml" ]; then
+            docker compose -p "cpp-http-server-smoke-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+              -f docker-compose.yml \
+              -f "$RUNNER_TEMP/compose-ci.override.yml" down --volumes --remove-orphans
+          fi
