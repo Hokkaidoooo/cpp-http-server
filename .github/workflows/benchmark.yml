@@ -31,10 +31,10 @@ jobs:
       LD_LIBRARY_PATH: ${{ github.workspace }}/.deps/lib
       MONGODB_URI: mongodb://127.0.0.1:27017/?serverSelectionTimeoutMS=2000&connectTimeoutMS=2000&socketTimeoutMS=2000&maxPoolSize=8&waitQueueTimeoutMS=2000
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@41e2045f44d1441a8cb244d4c0502659aa3d7960 # v7.1.0
         with:
           go-version: '1.22'
       - name: 安装编译依赖
@@ -43,7 +43,7 @@ jobs:
           sudo apt-get install -y g++ cmake ninja-build curl pkg-config libsodium-dev libpng-dev libssl-dev libsasl2-dev
       - name: 缓存固定版本 MongoDB 驱动
         id: drivers
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .deps
           key: ubuntu22-mongo-c1.25.4-cxx3.9.0-${{ hashFiles('scripts/install-mongo-drivers.sh') }}
@@ -83,7 +83,7 @@ jobs:
           if [ -f bench/results/bench.md ]; then cat bench/results/bench.md >> "$GITHUB_STEP_SUMMARY"; fi
       - name: 上传结果与服务器日志
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bench-results
           path: |
