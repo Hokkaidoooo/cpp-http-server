@@ -110,7 +110,7 @@ python3 tests/integration.py --binary build/myserver --output build/integration-
 
 [Dockerfile](Dockerfile) 使用同一 CMake 和固定依赖脚本构建，应用以非 root 用户运行。[Compose 配置](docker-compose.yml) 提供 MongoDB 健康检查、持久卷、必填口令和仅本机端口映射；用户名及口令需使用 URI 未保留字符，建议口令为随机十六进制字符串。[Nginx 配置](nginx.conf) 只指向一个应用实例，不缓存登录、注册或上传。
 
-容器部署与 Nginx 代理尚待独立实跑，暂不列为已验证的快速开始。CI 的真实 MongoDB 服务用于直接构建的应用验收，不等同于验证 Compose 部署。
+GitHub Actions [run 51500025436](https://github.com/Hokkaidoooo/cpp-http-server/actions/runs/51500025436) 已在独立 Ubuntu runner 启动 Compose 应用和 MongoDB，并使用仓内 Nginx 配置真实请求验证就绪、认证、注册、登录、PNG 上传、列表、字节读回和注销。job 临时将 `PUBLIC_ORIGIN` 设为 `http://localhost` 以匹配 Nginx 80 端口，仓库默认 Compose 配置未改。该 smoke 不覆盖公网 TLS 或多实例生产部署，完整边界见[验证记录](docs/optimization-validation.md)。
 
 ## 性能
 

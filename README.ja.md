@@ -60,7 +60,7 @@ python3 -m pip install pymongo==4.10.1
 python3 tests/integration.py --binary build/myserver --output build/integration-report.json
 ```
 
-テストは専用の `cpp_http_test_*` DB と画像ディレクトリを作成・削除します。DB 停止テストには、テストだけで使うコンテナーを `TEST_MONGO_CONTAINER` に指定します。未指定の場合は該当ケースをスキップし、終了コードは非ゼロになります。[Dockerfile](Dockerfile)、[Compose](docker-compose.yml)、[Nginx](nginx.conf) の設定はありますが、コンテナーやプロキシを使った独立のデプロイ検証は未実施です。
+テストは専用の `cpp_http_test_*` DB と画像ディレクトリを作成・削除します。DB 停止テストには、テストだけで使うコンテナーを `TEST_MONGO_CONTAINER` に指定します。未指定の場合は該当ケースをスキップし、終了コードは非ゼロになります。[CI run 51500025436](https://github.com/Hokkaidoooo/cpp-http-server/actions/runs/51500025436) は Ubuntu hosted runner で Compose アプリと MongoDB を起動し、リポジトリの [Nginx 設定](nginx.conf) を経由して readiness、未認証拒否、登録、ログイン、PNG アップロード、一覧、バイト単位の読み戻し、ログアウトを実際の HTTP リクエストで検証します。この job ではポート 80 の入口に合わせて `PUBLIC_ORIGIN` を一時的に `http://localhost` に設定します。公開 TLS や複数インスタンスの本番運用は検証対象外です。範囲の詳細は[検証記録](docs/optimization-validation.md)を参照してください。
 
 [測定方法](bench/README.md) と [CI の生データ](bench/results/ci-38707224777-bench.json) を参照してください。`GET /` は DB やファイルに触れず、TCP の接続から切断までを測ります。ワーカー 4、同時実行数 64 では中央値が毎秒 12,409 リクエストでした。128 ではテールレイテンシーが伸び、503 が発生しました。数値は同じ測定内での比較に使い、ログインやアップロードの処理能力には当てはめないでください。
 

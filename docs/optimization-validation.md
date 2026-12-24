@@ -11,7 +11,7 @@
 | CP-03 | epoll 独占连接；工作线程只持有请求和代号；有界队列；MongoDB 客户端池；超时与回收指标 | 线程池、240 请求/12 并发、队列拒绝、fd 复用、ASan/UBSan 与 TSan 通过；退出 active=0 |
 | CP-04 | Argon2id、会话与退出、统一访问控制、PNG 校验、个人隔离、原子单文件存储 | 真实注册/登录/退出、密码哈希、合法 PNG 读回、未授权/越界/非法内容/超限/存储失败通过 |
 
-以上完成判断来自第三轮真实 CI 和两份原始集成报告；Docker、Compose、Nginx 的独立部署仍未实跑。
+以上完成判断来自 Linux Sanitizer CI、原始集成报告，以及新增的 [Compose 与 Nginx 部署 smoke CI 51500025436](https://github.com/Hokkaidoooo/cpp-http-server/actions/runs/51500025436)。该 job 在 Ubuntu 22.04 runner 构建并启动 Compose 应用与 MongoDB，再用仓内 Nginx 配置通过真实 HTTP 请求检查就绪、未授权拒绝、注册、登录、PNG 上传、元信息列表、逐字节读回和注销，全部通过。测试只验证单机 Compose/Nginx 路径，不覆盖公网 TLS 或多实例部署。
 
 ## 已取得的证据
 
@@ -125,4 +125,4 @@ TSan job 在一次性 Linux runner 中把 `vm.mmap_rnd_bits` 设为 28，以提�
 - 不再使用的 `Logger.h`、`mongo.sh`、`mongo1.sh` 已移除，构建安装只保留一份驱动脚本；这些是实现调整，并非临时目录清理。
 - 本地复现与协议测试的临时编译目录已由各脚本退出清理；依赖下载核验只在内存解析，没有留下安装包。
 - 集成测试只清理自身新建的随机测试数据库和临时图片目录；失败会写入 `cleanup_errors` 并导致非零退出。报告与日志作为验收证据保留。
-- Docker、Compose、Nginx 的独立部署尚未实跑，不能据 Linux 应用 CI 的结果把这些部署方式写为通过。
+- Compose/Nginx 的当前单机部署 smoke 由 [CI run 51500025436](https://github.com/Hokkaidoooo/cpp-http-server/actions/runs/51500025436) 在独立 GitHub runner 实际运行。CI 临时覆盖 `PUBLIC_ORIGIN=http://localhost` 以匹配 Nginx 80 端口入口；仓库默认 Compose 配置未改。公网 TLS、多实例部署和生产容量仍未由该 job 验证。
